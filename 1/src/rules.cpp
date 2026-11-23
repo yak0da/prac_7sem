@@ -18,7 +18,7 @@ bool alive(const std::vector<PlayerInfo>& players, PlayerId id) {
     const PlayerInfo* p = findPlayer(players, id);
     return p && p->alive;
 }
-
+ 
 }  // namespace
 
 std::optional<PlayerId> countVotes(const std::vector<Vote>& votes) {

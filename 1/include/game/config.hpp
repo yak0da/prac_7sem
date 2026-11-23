@@ -6,6 +6,12 @@
 
 namespace mafia {
 
+// Допустимый диапазон числа игроков.
+// Верхняя граница: при --engine thread на каждого игрока создаётся поток;
+// слишком большое N приводит к system_error (Resource temporarily unavailable).
+inline constexpr int kMinPlayers = 5;
+inline constexpr int kMaxPlayers = 256;
+
 // Механизм, которым исполняются ходы игроков.
 enum class EngineKind {
     Sequential,  // все игроки по очереди в одном потоке (удобно для отладки)
@@ -15,7 +21,7 @@ enum class EngineKind {
 
 // Параметры запуска игры (заполняются из командной строки).
 struct Config {
-    int players = 10;                 // N - количество игроков (> 4)
+    int players = 10;                 // N - количество игроков (kMinPlayers..kMaxPlayers)
     int mafiaDivisor = 3;             // k - мафии будет max(1, N / k), k >= 3
     bool interactive = false;         // пользователь участвует как один из игроков
     bool openAnnouncements = false;   // открытые объявления (полная роль) или закрытые (только сторона)

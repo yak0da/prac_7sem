@@ -62,6 +62,8 @@ TEST(config_all_options) {
 
 TEST(config_errors) {
     CHECK(fails({"--players", "4"}));
+    CHECK(fails({"--players", "10000"}));
+    CHECK(fails({"--players", "257"}));
     CHECK(fails({"--players"}));
     CHECK(fails({"--players", "ten"}));
     CHECK(fails({"--players", "10x"}));
@@ -70,6 +72,7 @@ TEST(config_errors) {
     CHECK(fails({"--unknown"}));
     CHECK(fails({"--ai", "11"}));
     CHECK(!fails({"--help", "--players", "1"}));
+    CHECK(!fails({"--players", "256"}));
 }
 
 TEST(config_describe_mentions_values) {

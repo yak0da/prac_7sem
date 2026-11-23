@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <ranges>
 #include <stdexcept>
+#include <system_error>
 #include <utility>
 
 namespace mafia {
@@ -22,13 +23,20 @@ PlayerNightDecision SequentialEngine::askAct(Player& player, const GameView& vie
 void ThreadEngine::start(const std::vector<smart::SharedPtr<Player>>& players) {
     stop();
     running_ = true;
-    for (const auto& player : players) {
-        auto slot = smart::makeShared<Slot>();
-        slot->player = player;
-        const PlayerId id = player->id();
-        slots_.emplace(id, slot);
-        // jthread передаёт stop_token первым аргументом в callable.
-        threads_.emplace_back([this, slot](std::stop_token st) { worker(*slot, std::move(st)); });
+    try {
+        for (const auto& player : players) {
+            auto slot = smart::makeShared<Slot>();
+            slot->player = player;
+            const PlayerId id = player->id();
+            slots_.emplace(id, slot);
+            // jthread передаёт stop_token первым аргументом в callable.
+            threads_.emplace_back([this, slot](std::stop_token st) { worker(*slot, std::move(st)); });
+        }
+    } catch (const std::system_error& e) {
+        stop();
+        throw std::runtime_error(
+            "не удалось создать поток (слишком много игроков для --engine thread): " +
+            std::string(e.what()) + ". Уменьшите --players или используйте --engine seq|coro");
     }
 }
 

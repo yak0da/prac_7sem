@@ -78,6 +78,9 @@ int main(int argc, char** argv) {
     } catch (const mafia::YamlError& e) {
         std::cerr << "Ошибка YAML: " << e.what() << "\n";
         return 2;
+    } catch (const std::exception& e) {
+        std::cerr << "Ошибка: " << e.what() << "\n";
+        return 1;
     }
     return 0;
 }

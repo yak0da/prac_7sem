@@ -76,7 +76,9 @@ Config parseArgs(int argc, const char* const argv[]) {
     }
 
     if (config.showHelp) return config;
-    if (config.players < 5) throw ConfigError("игроков должно быть больше 4 (--players N, N >= 5)");
+    if (config.players < kMinPlayers || config.players > kMaxPlayers) {
+        throw ConfigError("игроков должно быть от " + std::to_string(kMinPlayers) + " до " + std::to_string(kMaxPlayers) + " (--players N)");
+    }
     if (config.mafiaDivisor < 3) throw ConfigError("делитель мафии k должен быть >= 3 (--mafia-divisor k)");
     if (config.aiPlayers < 0 || config.aiPlayers > config.players) {
         throw ConfigError("--ai должно быть от 0 до числа игроков");
@@ -90,7 +92,8 @@ std::string usage(const std::string& program) {
     out << "Эмуляция игры \"Мафия\"\n\n"
         << "Использование: " << program << " [параметры]\n\n"
         << "Основные параметры:\n"
-        << "  --players N, -n N         количество игроков, N > 4 (по умолчанию 10)\n"
+        << "  --players N, -n N         количество игроков, " << kMinPlayers << ".." << kMaxPlayers
+        << " (по умолчанию 10)\n"
         << "  --interactive             вы участвуете как один из игроков\n"
         << "                            (иначе все игроки моделируются программно)\n"
         << "  --open-announcements      открытые объявления: ведущий называет роль выбывшего,\n"
