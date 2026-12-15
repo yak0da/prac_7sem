@@ -15,6 +15,7 @@
 
 namespace func_detail {
 
+// Принимаем векторы и списки чисел разных типов. bool в числовые параметры не входит.
 template<typename T>
 struct IsArithmeticVector : std::false_type {};
 
@@ -31,28 +32,38 @@ struct IsArithmeticList<std::initializer_list<T>>
 
 }  // namespace func_detail
 
+// Создаёт TFunction по имени и хранит свой реестр создателей.
 class FuncFactory {
 public:
+    // std::any позволяет передавать параметр разного типа через единый интерфейс.
     using Creator = std::function<TFunctionPtr(const std::any&)>;
 
+    // Регистрирует пять встроенных видов функций.
     FuncFactory();
 
+    // Вариант без параметра для ident и exp.
     TFunctionPtr Create(const std::string& type) const;
 
+    // Принимает число, вектор или параметр пользовательского создателя.
     template<typename T>
     TFunctionPtr Create(const std::string& type, T&& param) const;
 
+    // Позволяет передать коэффициенты полинома списком в фигурных скобках.
     template<typename T>
     TFunctionPtr Create(const std::string& type, std::initializer_list<T> values) const;
 
+    // Добавляет функцию-создатель в реестр или заменяет запись с тем же именем.
     void Register(std::string type, Creator creator);
 
 private:
+    // Ищет функцию-создатель по имени и передаёт ей подготовленный параметр.
     TFunctionPtr CreateImpl(const std::string& type, const std::any& param) const;
 
     std::unordered_map<std::string, Creator> creators_;
 };
 
+// Число приводим к double, числовую последовательность — к vector<double>.
+// Прочие типы сохраняем в std::any для пользовательских создателей.
 template<typename T>
 TFunctionPtr FuncFactory::Create(const std::string& type, T&& param) const {
     using Raw = std::decay_t<T>;
@@ -79,6 +90,7 @@ TFunctionPtr FuncFactory::Create(const std::string& type, T&& param) const {
     }
 }
 
+// Проверяем коэффициенты из фигурных скобок и передаём создателю готовый вектор.
 template<typename T>
 TFunctionPtr FuncFactory::Create(const std::string& type, std::initializer_list<T> values) const {
     if constexpr (!std::is_arithmetic_v<T> || std::is_same_v<T, bool>) {

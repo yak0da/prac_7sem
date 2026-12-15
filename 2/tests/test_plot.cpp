@@ -16,6 +16,7 @@ using ::testing::ThrowsMessage;
 
 namespace {
 
+// Читает файл целиком для побайтового сравнения с ожидаемым SVG.
 std::string ReadFile(const std::filesystem::path& path) {
     std::ifstream in(path, std::ios::binary);
     std::ostringstream buffer;
@@ -23,6 +24,7 @@ std::string ReadFile(const std::filesystem::path& path) {
     return buffer.str();
 }
 
+// Считает непересекающиеся вхождения подстроки, например тега polyline.
 int Count(const std::string& text, const std::string& needle) {
     int count = 0;
     for (size_t pos = 0; (pos = text.find(needle, pos)) != std::string::npos; pos += needle.size()) {
@@ -33,6 +35,7 @@ int Count(const std::string& text, const std::string& needle) {
 
 }  // namespace
 
+// Проверяем концы отрезка и промежуточную точку по диапазону Y.
 TEST(Plot, IncludesBothEndpointsAndUniformMiddle) {
     FuncFactory factory;
     const auto line = *factory.Create("ident");
@@ -52,6 +55,7 @@ TEST(Plot, IncludesBothEndpointsAndUniformMiddle) {
     EXPECT_THAT(middle, HasSubstr("valid=3"));
 }
 
+// Проверяем аргументы функции и координаты SVG на очень широких отрезках.
 TEST(Plot, PreservesEndpointsAndCoordinatesOnWideIntervals) {
     std::vector<double> inputs;
     const TFunction probe(
@@ -71,6 +75,7 @@ TEST(Plot, PreservesEndpointsAndCoordinatesOnWideIntervals) {
     EXPECT_THAT(svg, HasSubstr("points=\"40.00,440.00 400.00,230.00 760.00,20.00\""));
 }
 
+// Проверяем разрывы из-за бесконечности, NaN и превышения порога.
 TEST(Plot, BreaksOnNonFiniteValuesAndThreshold) {
     FuncFactory factory;
     const auto reciprocal = *factory.Create("const", 1.0) / *factory.Create("ident");
@@ -95,6 +100,7 @@ TEST(Plot, BreaksOnNonFiniteValuesAndThreshold) {
     EXPECT_THAT(clipped, HasSubstr("ymax=1.000000"));
 }
 
+// Для выборки без пригодных точек ожидаем рамку и отсутствие кривой.
 TEST(Plot, EmptySampleDrawsNoCurve) {
     const auto sqrt = *FuncFactory().Create("power", 0.5);
     const auto svg = RenderSvg(sqrt, -2.0, -1.0, 5, 1e6);
@@ -109,6 +115,7 @@ TEST(Plot, EmptySampleDrawsNoCurve) {
     EXPECT_EQ(Count(svg, "<circle"), 0);
 }
 
+// Для постоянного значения проверяем расширение диапазона Y.
 TEST(Plot, FlatSampleGetsANonZeroVerticalRange) {
     const auto constant = *FuncFactory().Create("const", 5.0);
     const auto svg = RenderSvg(constant, 1.0, 1.0, 4, 10.0);
@@ -118,6 +125,7 @@ TEST(Plot, FlatSampleGetsANonZeroVerticalRange) {
     EXPECT_EQ(Count(svg, "<polyline"), 1);
 }
 
+// Проверяем размеры холста и совпадение SVG при записи в разные файлы.
 TEST(Plot, OutputIsDeterministicAndDoesNotEmbedThePath) {
     const auto power = *FuncFactory().Create("power", 2);
     const auto first = RenderSvg(power, -2.0, 2.0, 400, kDefaultPlotThreshold, 640, 360);
@@ -137,6 +145,7 @@ TEST(Plot, OutputIsDeterministicAndDoesNotEmbedThePath) {
     EXPECT_THAT(ReadFile(right), Eq(first));
 }
 
+// Проверяем исключения для неверного отрезка, числа точек, порога и размеров.
 TEST(Plot, RejectsBadArguments) {
     const auto line = *FuncFactory().Create("ident");
     EXPECT_THAT([&] { RenderSvg(line, 1.0, 0.0, 10, 1.0); },

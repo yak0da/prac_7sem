@@ -18,12 +18,14 @@ constexpr double kTop = 20.0;
 constexpr double kRightMargin = 40.0;
 constexpr double kBottomMargin = 40.0;
 
+// Точка выборки. ok показывает, можно ли включить её в кривую.
 struct Sample {
     double x;
     double y;
     bool ok;
 };
 
+// Форматирует число с заданной точностью и точкой в качестве разделителя.
 std::string FormatFixed(double value, int precision) {
     if (!std::isfinite(value) || value == 0.0) value = 0.0;
     std::ostringstream os;
@@ -33,6 +35,7 @@ std::string FormatFixed(double value, int precision) {
     return os.str();
 }
 
+// Отклоняет неверный отрезок, число точек, порог или размер холста.
 void ValidatePlotArgs(double a, double b, int n, double threshold, int width, int height) {
     if (n < 2) {
         throw std::logic_error("sample count must be at least 2");
@@ -48,16 +51,18 @@ void ValidatePlotArgs(double a, double b, int n, double threshold, int width, in
     }
 }
 
+// Вычисляет положение значения внутри диапазона как долю от 0 до 1.
 double IntervalPosition(double value, double lower, double upper) {
     if (lower == upper) return 0.5;
     const double span = upper - lower;
     if (std::isfinite(span)) return (value - lower) / span;
-    // Halve before subtracting when the full finite interval would overflow.
+    // Уменьшаем числа вдвое перед вычитанием, если полная длина переполняется.
     return (value / 2.0 - lower / 2.0) / (upper / 2.0 - lower / 2.0);
 }
 
 }  // namespace
 
+// Вычисляет точки, переводит их в координаты холста и собирает текст SVG.
 std::string RenderSvg(const TFunction& f, double a, double b, int n,
                       double threshold, int width, int height) {
     ValidatePlotArgs(a, b, n, threshold, width, height);
@@ -71,6 +76,7 @@ std::string RenderSvg(const TFunction& f, double a, double b, int n,
     double ymax = 0.0;
     int valid = 0;
 
+    // t пробегает от 0 до 1, поэтому выборка включает обе границы отрезка.
     for (int i = 0; i < n; ++i) {
         const double t = static_cast<double>(i) / static_cast<double>(n - 1);
         const double x = std::lerp(a, b, t);
@@ -88,6 +94,7 @@ std::string RenderSvg(const TFunction& f, double a, double b, int n,
         }
     }
 
+    // Для пустой выборки берём диапазон по умолчанию, для постоянной расширяем его.
     if (!any) {
         ymin = -1.0;
         ymax = 1.0;
@@ -98,6 +105,7 @@ std::string RenderSvg(const TFunction& f, double a, double b, int n,
         ymax = std::min(limit, ymax + pad);
     }
 
+    // Координаты SVG растут вправо и вниз. Больший y рисуем ближе к верхнему краю.
     const auto mapX = [&](double x) {
         return std::lerp(kLeft, right, IntervalPosition(x, a, b));
     };
@@ -110,6 +118,7 @@ std::string RenderSvg(const TFunction& f, double a, double b, int n,
     int segments = 0;
     int circles = 0;
     std::vector<Sample> run;
+    // Записывает накопленный участок. Одна точка рисуется кругом, несколько — ломаной.
     const auto flush = [&]() {
         if (run.empty()) return;
         if (run.size() == 1) {
@@ -129,6 +138,7 @@ std::string RenderSvg(const TFunction& f, double a, double b, int n,
         run.clear();
     };
 
+    // Непригодная точка заканчивает участок, оставляя разрыв в линии.
     for (const Sample& sample : samples) {
         if (!sample.ok) {
             flush();
@@ -163,6 +173,7 @@ std::string RenderSvg(const TFunction& f, double a, double b, int n,
            << "\" stroke=\"#888888\" stroke-width=\"1\"/>\n";
     }
 
+    // Комментарий SVG хранит статистику выборки, которую проверяют тесты.
     os << shapes.str();
     os << "<!-- n=" << n
        << " a=" << FormatFixed(a, 6)
@@ -177,6 +188,7 @@ std::string RenderSvg(const TFunction& f, double a, double b, int n,
     return os.str();
 }
 
+// Записывает сформированный SVG в двоичном режиме и проверяет результат записи.
 void PlotSvg(const TFunction& f, double a, double b, int n, const std::string& path,
              double threshold, int width, int height) {
     const std::string svg = RenderSvg(f, a, b, n, threshold, width, height);

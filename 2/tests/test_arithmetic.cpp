@@ -12,16 +12,19 @@ using ::testing::ThrowsMessage;
 
 namespace {
 
+// Создаёт функцию без параметра и возвращает сам объект для выражений в тестах.
 TFunction F(const char* type) {
     return *FuncFactory().Create(type);
 }
 
+// Создаёт функцию с числовым параметром, например степень или константу.
 TFunction F(const char* type, double param) {
     return *FuncFactory().Create(type, param);
 }
 
 }  // namespace
 
+// Проверяем вычисление и копирование выражений со всеми четырьмя операциями.
 TEST(Arithmetic, BuildsExpressionsFromFunctions) {
     FuncFactory factory;
     const auto power = factory.Create("power", 2);
@@ -52,12 +55,14 @@ TEST(Arithmetic, BuildsExpressionsFromFunctions) {
     EXPECT_THAT(copied(1.0), DoubleEq(sum(1.0)));
 }
 
+// Проверяем, что у 1/x в нуле получается бесконечность.
 TEST(Arithmetic, DivisionByZeroIsNonFinite) {
     const auto ratio = F("const", 1.0) / F("ident");
     EXPECT_TRUE(std::isinf(ratio(0.0)));
     EXPECT_THAT(ratio(2.0), DoubleEq(0.5));
 }
 
+// Проверяем исключения для чужого операнда слева и справа.
 TEST(Arithmetic, RejectsUnsupportedTypes) {
     const auto f = F("power", 2.0);
     const auto expression = f + F("ident");
@@ -84,6 +89,7 @@ TEST(Arithmetic, RejectsUnsupportedTypes) {
                 ThrowsMessage<std::logic_error>(HasSubstr("unsupported")));
 }
 
+// Проверяем, что выражение вычисляется после уничтожения временных операндов.
 TEST(Arithmetic, ChainedExpressionKeepsBothOperands) {
     const auto f = F("power", 2.0);
     const auto g = F("exp");

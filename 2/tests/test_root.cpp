@@ -16,6 +16,7 @@ using ::testing::ThrowsMessage;
 
 namespace {
 
+// Интерфейс для проверки вызовов значения и производной при поиске корня.
 class EvalOracle {
 public:
     virtual ~EvalOracle() = default;
@@ -23,6 +24,7 @@ public:
     virtual double Deriv(double x) = 0;
 };
 
+// Через GoogleMock задаёт результаты вычислений на каждой итерации.
 class MockEval : public EvalOracle {
 public:
     MOCK_METHOD(double, Value, (double), (override));
@@ -31,6 +33,7 @@ public:
 
 }  // namespace
 
+// Сверяем результаты нескольких шагов, в том числе случая с нулём итераций.
 TEST(Root, GradientStepUsesValueTimesDerivative) {
     const auto square = *FuncFactory().Create("power", 2);
     EXPECT_THAT(FindRoot(square, 1.0, 0.5, 1), DoubleEq(0.0));
@@ -49,12 +52,14 @@ TEST(Root, GradientStepUsesValueTimesDerivative) {
     EXPECT_THAT(FindRoot(constant, 3.0, 0.5, 20), DoubleEq(3.0));
 }
 
+// Проверяем исключение при отрицательном числе итераций.
 TEST(Root, RejectsNegativeIterationCount) {
     const auto ident = *FuncFactory().Create("ident");
     EXPECT_THAT([&] { FindRoot(ident, 0.0, 0.1, -1); },
                 ThrowsMessage<std::logic_error>(HasSubstr("iterations")));
 }
 
+// На каждом шаге ожидаем сначала значение, затем производную в той же точке.
 TEST(Root, CallsValueThenDerivativeOnEveryIteration) {
     auto mock = std::make_shared<StrictMock<MockEval>>();
     TFunction f(

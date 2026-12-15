@@ -18,6 +18,7 @@ using ::testing::ThrowsMessage;
 
 namespace {
 
+// Интерфейс для наблюдения за вызовами значения и производной в тесте.
 class EvalOracle {
 public:
     virtual ~EvalOracle() = default;
@@ -25,6 +26,7 @@ public:
     virtual double Deriv(double x) = 0;
 };
 
+// Через GoogleMock задаёт ответы и проверяет, с какими аргументами его вызывают.
 class MockEval : public EvalOracle {
 public:
     MOCK_METHOD(double, Value, (double), (override));
@@ -33,6 +35,7 @@ public:
 
 }  // namespace
 
+// Проверяем значения, производные и строки для всех встроенных видов функций.
 TEST(Functions, BasicValuesAndStrings) {
     FuncFactory factory;
     const auto ident = factory.Create("ident");
@@ -62,6 +65,7 @@ TEST(Functions, BasicValuesAndStrings) {
     EXPECT_THAT(poly->GetDeriv(10.0), DoubleEq(4560.0));
 }
 
+// Проверяем знаки, нулевые слагаемые и оформление коэффициента 1 в полиноме.
 TEST(Functions, PolynomialShapes) {
     FuncFactory factory;
     EXPECT_THAT(factory.Create("polynomial", {0.0, 1.0, 1.0})->ToString(), "x + x^2");
@@ -73,6 +77,7 @@ TEST(Functions, PolynomialShapes) {
                 "1.5 - 2*x + 0.25*x^3");
 }
 
+// Проверяем целую, отрицательную, нулевую и дробную степени.
 TEST(Functions, IntegerAndFractionalPowers) {
     FuncFactory factory;
     const auto cube = factory.Create("power", 3);
@@ -93,6 +98,7 @@ TEST(Functions, IntegerAndFractionalPowers) {
     EXPECT_THAT(sqrt->GetDeriv(9.0), DoubleNear(1.0 / 6.0, 1e-12));
 }
 
+// Проверяем, что мелкие ненулевые числа сохраняются в строке и в производной.
 TEST(Functions, PreservesSmallNumbersInStringsAndExponents) {
     FuncFactory factory;
     EXPECT_THAT(factory.Create("const", 1e-10)->ToString(), "1e-10");
@@ -103,6 +109,7 @@ TEST(Functions, PreservesSmallNumbersInStringsAndExponents) {
     EXPECT_THAT(smallPower->GetDeriv(1.0), DoubleEq(1e-11));
 }
 
+// Повторяем клиентский пример из задания и сверяем его результаты.
 TEST(Functions, ClientScenarioFromAssignment) {
     FuncFactory funcFactory;
     std::vector<TFunctionPtr> cont;
@@ -122,6 +129,7 @@ TEST(Functions, ClientScenarioFromAssignment) {
     EXPECT_THAT(f->GetDeriv(3.0), DoubleEq(6.0));
 }
 
+// Проверяем исключения для неизвестных имён и неподходящих параметров.
 TEST(Functions, RejectsUnknownTypeAndBadParameters) {
     FuncFactory factory;
     EXPECT_THAT([&] { factory.Create("no-such"); },
@@ -146,6 +154,7 @@ TEST(Functions, RejectsUnknownTypeAndBadParameters) {
                 ThrowsMessage<std::logic_error>(HasSubstr("polynomial")));
 }
 
+// Регистрируем sin в тесте и используем его в выражении с ident.
 TEST(Functions, NewFunctionIsRegisteredInOnePlace) {
     FuncFactory factory;
     EXPECT_THAT([&] { factory.Create("sin"); },
@@ -169,6 +178,7 @@ TEST(Functions, NewFunctionIsRegisteredInOnePlace) {
     EXPECT_THAT((*factory.Create("power", 2))(3.0), DoubleEq(9.0));
 }
 
+// Проверяем, что выражение вызывает оба функтора функции, созданной через реестр.
 TEST(Functions, RegisteredCreatorIsInvokedThroughFunctors) {
     auto mock = std::make_shared<StrictMock<MockEval>>();
     FuncFactory factory;

@@ -10,16 +10,19 @@ using ::testing::DoubleNear;
 
 namespace {
 
+// Создаёт функцию без параметра и возвращает её объект для проверки производной.
 TFunction Make(const char* type) {
     return *FuncFactory().Create(type);
 }
 
+// Создаёт функцию с числовым параметром.
 TFunction Make(const char* type, double param) {
     return *FuncFactory().Create(type, param);
 }
 
 }  // namespace
 
+// Сверяем производные основных функций с известными значениями.
 TEST(Derivative, BasicFunctions) {
     EXPECT_THAT(Make("ident").GetDeriv(-7.5), DoubleEq(1.0));
     EXPECT_THAT(Make("const", 4.0).GetDeriv(12.0), DoubleEq(0.0));
@@ -33,6 +36,7 @@ TEST(Derivative, BasicFunctions) {
     EXPECT_THAT((*FuncFactory().Create("polynomial", {5.0})).GetDeriv(3.0), DoubleEq(0.0));
 }
 
+// Проверяем правила суммы, разности, произведения и частного на выражениях.
 TEST(Derivative, ArithmeticRules) {
     FuncFactory factory;
     const auto f = *factory.Create("power", 2);
@@ -62,6 +66,7 @@ TEST(Derivative, ArithmeticRules) {
     EXPECT_THAT(ratio.GetDeriv(4.0), DoubleEq(1.0));
 }
 
+// Сравниваем аналитическую производную с приближением по соседним точкам.
 TEST(Derivative, AgreesWithCentralDifference) {
     FuncFactory factory;
     const auto f = (*factory.Create("power", 2) + *factory.Create("exp")) /
@@ -73,6 +78,7 @@ TEST(Derivative, AgreesWithCentralDifference) {
     EXPECT_THAT(std::abs(f.GetDeriv(x)), ::testing::Gt(0.0));
 }
 
+// Проверяем частное на очень малых и больших числах, где квадрат знаменателя ненадёжен.
 TEST(Derivative, QuotientUsesRepresentableScale) {
     FuncFactory factory;
     const auto x = factory.Create("ident");

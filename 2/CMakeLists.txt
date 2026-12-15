@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Общая библиотека для демонстрации и тестов.
 add_library(func
     src/function.cpp
     src/factory.cpp
@@ -14,10 +15,12 @@ add_library(func
 target_include_directories(func PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(func PRIVATE -Wall -Wextra -Wpedantic)
 
+# Демонстрация публичного интерфейса из main.cpp.
 add_executable(func_demo src/main.cpp)
 target_link_libraries(func_demo PRIVATE func)
 target_compile_options(func_demo PRIVATE -Wall -Wextra -Wpedantic)
 
+# Подключаем фиксированную версию GoogleTest и GoogleMock.
 include(FetchContent)
 if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)
@@ -30,6 +33,7 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
+# Собираем тесты и регистрируем их в CTest.
 enable_testing()
 add_executable(func_tests
     tests/test_functions.cpp
