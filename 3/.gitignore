@@ -1,0 +1,14 @@
+# Локальные сборки и файлы CMake
+/build*/
+/cmake-build*/
+/CMakeFiles/
+/CMakeCache.txt
+/Testing/
+/compile_commands.json
+
+# Условие задания
+/Task03.pdf
+
+# Дополнительные запуски. Основная выборка в results/ входит в репозиторий.
+/results-*/
+/results/single*/
